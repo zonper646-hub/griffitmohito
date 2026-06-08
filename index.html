@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>MOHITOVSKI</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet"/>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;background:#0a0804;font-family:'Courier New',monospace;color:#e8d5b0}
+  ::-webkit-scrollbar{width:3px}
+  ::-webkit-scrollbar-track{background:transparent}
+  ::-webkit-scrollbar-thumb{background:rgba(200,169,126,0.25);border-radius:4px}
+
+  #bg-canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0;opacity:.7}
+
+  #app{
+    width:100%;max-width:420px;margin:0 auto;height:100vh;
+    background:linear-gradient(180deg,rgba(22,15,7,.97) 0%,rgba(10,8,4,.97) 100%);
+    display:flex;flex-direction:column;position:relative;overflow:hidden;z-index:1
+  }
+
+  /* HEADER */
+  #header{
+    display:flex;align-items:center;gap:10;padding:16px 20px 12px;
+    background:rgba(16,11,6,.75);backdrop-filter:blur(20px);
+    border-bottom:1px solid rgba(200,169,126,.09);flex-shrink:0;z-index:2
+  }
+  #header-text .title{font-family:'Press Start 2P',monospace;font-size:11px;color:#c8a97e;letter-spacing:2px}
+  #header-text .sub{font-size:9px;color:rgba(200,169,126,.45);margin-top:2px;letter-spacing:1px}
+
+  /* CONTENT */
+  #content{flex:1;overflow-y:auto;display:flex;flex-direction:column;padding-top:16px}
+
+  /* SECTIONS */
+  .section{display:none;flex:1;flex-direction:column}
+  .section.active{display:flex}
+
+  /* ABOUT */
+  #about-scroll{flex:1;overflow-y:auto;padding:0 16px 16px;position:relative;z-index:1}
+
+  /* HERO */
+  .hero{
+    position:relative;border-radius:24px;overflow:hidden;margin-bottom:20px;
+    min-height:180px;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    background:linear-gradient(160deg,#2a1f14 0%,#140f08 100%);
+    border:1px solid rgba(200,169,126,.18)
+  }
+  #hero-canvas{position:absolute;inset:0;width:100%;height:100%;opacity:.6}
+  .hero-inner{position:relative;z-index:2;text-align:center;padding:32px 20px}
+  .hero-sub{
+    font-family:'Courier New',monospace;font-size:11px;color:rgba(200,169,126,.6);
+    letter-spacing:3px;text-transform:uppercase;margin-bottom:10px;
+    opacity:0;transform:translateY(-10px);transition:all .6s ease
+  }
+  .hero-title{
+    font-family:'Press Start 2P',monospace;font-size:22px;color:#e8d5b0;letter-spacing:2px;
+    text-shadow:0 0 30px rgba(200,169,126,.5);
+    opacity:0;transform:translateY(10px);transition:all .6s ease .15s
+  }
+  .hero-sub.show,.hero-title.show{opacity:1;transform:translateY(0)}
+
+  /* STATS */
+  .stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:20px;
+    opacity:0;transform:translateY(20px);transition:all .5s ease .3s}
+  .stats.show{opacity:1;transform:translateY(0)}
+  .stat-card{
+    background:rgba(200,169,126,.06);backdrop-filter:blur(12px);
+    border-radius:16px;padding:14px 10px;text-align:center;
+    border:1px solid rgba(200,169,126,.13)
+  }
+  .stat-num{font-family:'Press Start 2P',monospace;font-size:18px;color:#c8a97e;margin-bottom:4px}
+  .stat-label{color:rgba(232,213,176,.5);font-size:10px;font-family:'Courier New',monospace}
+
+  /* CARDS */
+  .cards-wrap{opacity:0;transform:translateY(20px);transition:all .5s ease .45s}
+  .cards-wrap.show{opacity:1;transform:translateY(0)}
+
+  .glass-card{
+    background:rgba(255,255,255,.045);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+    border:1px solid rgba(255,255,255,.09);border-radius:20px;padding:20px;
+    transition:transform .18s cubic-bezier(.4,2,.6,1),box-shadow .18s;
+    cursor:pointer;user-select:none;box-shadow:0 8px 40px rgba(0,0,0,.3)
+  }
+  .glass-card:active{transform:scale(.962);box-shadow:0 2px 16px rgba(0,0,0,.3)}
+  .glass-card.mb{margin-bottom:14px}
+  .glass-card.no-click{cursor:default}
+
+  .card-header{display:flex;align-items:center;gap:12px}
+  .card-icon{flex-shrink:0}
+  .card-title-wrap{flex:1}
+  .card-title{font-family:'Press Start 2P',monospace;font-size:10px;color:#c8a97e;letter-spacing:1px;line-height:1.6}
+  .card-hint{font-family:'Press Start 2P',monospace;font-size:7px;color:rgba(200,169,126,.45);margin-top:4px;letter-spacing:1px}
+  .card-toggle{
+    width:24px;height:24px;display:flex;align-items:center;justify-content:center;
+    border-radius:8px;background:rgba(200,169,126,.1);
+    transition:transform .25s;color:#c8a97e;font-size:16px;font-weight:700;flex-shrink:0
+  }
+  .card-toggle.open{transform:rotate(45deg)}
+
+  .card-body{max-height:0;overflow:hidden;transition:max-height .4s cubic-bezier(.4,0,.2,1)}
+  .card-body.open{max-height:600px}
+  .card-body-inner{margin-top:16px;border-top:1px solid rgba(200,169,126,.13);padding-top:14px}
+
+  .check-item{display:flex;align-items:flex-start;gap:10px;margin-bottom:8px}
+  .check-dot{color:#c8a97e;font-size:10px;margin-top:2px;flex-shrink:0}
+  .check-text{color:rgba(232,213,176,.82);font-size:12px;font-family:'Courier New',monospace;line-height:1.5}
+
+  .card-note{
+    margin-top:12px;padding:10px 14px;background:rgba(200,169,126,.08);
+    border-radius:12px;border-left:3px solid #c8a97e;
+    color:#c8a97e;font-size:11px;font-family:'Courier New',monospace
+  }
+
+  /* PRICE CARD */
+  .price-row{display:flex;align-items:center;gap:12px}
+  .price-amount{font-family:'Courier New',monospace;font-size:22px;color:#e8d5b0;font-weight:700}
+  .price-sub{color:rgba(232,213,176,.5);font-size:11px;font-family:'Courier New',monospace;margin-top:2px}
+  .price-label{font-family:'Press Start 2P',monospace;font-size:9px;color:#c8a97e;margin-bottom:6px}
+
+  /* CHAT SECTION */
+  #chat-section{padding:0 16px 16px;position:relative;z-index:1}
+
+  .tg-btn{
+    display:flex;align-items:center;justify-content:center;gap:8px;
+    margin-top:14px;padding:12px;
+    background:linear-gradient(135deg,rgba(200,169,126,.22),rgba(120,92,58,.14));
+    border:1px solid rgba(200,169,126,.28);border-radius:14px;
+    text-decoration:none;color:#e8d5b0;
+    font-family:'Press Start 2P',monospace;font-size:8px;letter-spacing:1px
+  }
+  .contact-avatar{
+    width:48px;height:48px;border-radius:16px;flex-shrink:0;
+    background:linear-gradient(135deg,#c8a97e,#7a5c3a);
+    display:flex;align-items:center;justify-content:center;
+    font-family:'Press Start 2P',monospace;font-size:18px;color:#1a1208
+  }
+  .contact-name{font-family:'Press Start 2P',monospace;font-size:9px;color:#c8a97e;margin-bottom:4px}
+  .contact-sub{color:rgba(232,213,176,.7);font-size:11px;font-family:'Courier New',monospace}
+
+  #messages{
+    flex:1;overflow-y:auto;margin-bottom:10px;
+    display:flex;flex-direction:column;gap:8px;
+    max-height:calc(100vh - 340px);min-height:100px
+  }
+  .msg-wrap{display:flex}
+  .msg-wrap.user{justify-content:flex-end}
+  .msg-wrap.bot{justify-content:flex-start}
+  .msg-bubble{
+    max-width:78%;padding:10px 14px;font-size:12px;
+    font-family:'Courier New',monospace;line-height:1.5;
+    backdrop-filter:blur(12px);animation:fadeUp .28s ease
+  }
+  .msg-bubble.user{
+    border-radius:18px 18px 4px 18px;
+    background:linear-gradient(135deg,rgba(200,169,126,.28),rgba(120,92,58,.18));
+    border:1px solid rgba(200,169,126,.22);color:#e8d5b0
+  }
+  .msg-bubble.bot{
+    border-radius:18px 18px 18px 4px;
+    background:rgba(255,255,255,.055);
+    border:1px solid rgba(255,255,255,.07);color:rgba(232,213,176,.85)
+  }
+
+  #input-row{
+    display:flex;gap:8px;
+    background:rgba(255,255,255,.045);backdrop-filter:blur(18px);
+    border:1px solid rgba(200,169,126,.14);border-radius:18px;
+    padding:8px 8px 8px 14px
+  }
+  #msg-input{
+    flex:1;background:transparent;border:none;outline:none;
+    color:#e8d5b0;font-family:'Courier New',monospace;font-size:13px;caret-color:#c8a97e
+  }
+  #msg-input::placeholder{color:rgba(200,169,126,.3)}
+  #send-btn{
+    width:36px;height:36px;border-radius:12px;
+    background:linear-gradient(135deg,#c8a97e,#7a5c3a);
+    border:none;color:#1a1208;font-size:16px;cursor:pointer;
+    display:flex;align-items:center;justify-content:center;flex-shrink:0;font-weight:700
+  }
+
+  /* BOTTOM NAV */
+  #bottom-nav{
+    display:flex;background:rgba(10,8,4,.88);backdrop-filter:blur(24px);
+    border-top:1px solid rgba(200,169,126,.1);
+    padding:10px 24px 16px;gap:8px;flex-shrink:0;z-index:2
+  }
+  .nav-btn{
+    flex:1;display:flex;flex-direction:column;align-items:center;gap:5px;
+    background:transparent;border:1px solid transparent;
+    border-radius:14px;padding:8px 6px;cursor:pointer;transition:all .2s ease
+  }
+  .nav-btn.active{background:rgba(200,169,126,.09);border-color:rgba(200,169,126,.18)}
+  .nav-label{font-family:'Press Start 2P',monospace;font-size:6px;letter-spacing:1px;color:rgba(200,169,126,.35)}
+  .nav-btn.active .nav-label{color:#c8a97e}
+
+  @keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+</style>
+</head>
+<body>
+
+<canvas id="bg-canvas"></canvas>
+
+<div id="app">
+  <!-- HEADER -->
+  <div id="header">
+    <svg width="34" height="34" viewBox="0 0 34 34" fill="none">
+      <rect x="4" y="4" width="6" height="6" fill="#c8a97e" opacity=".95"/>
+      <rect x="10" y="4" width="6" height="6" fill="#c8a97e" opacity=".55"/>
+      <rect x="16" y="4" width="4" height="4" fill="#a07850" opacity=".35"/>
+      <rect x="4" y="10" width="6" height="6" fill="#c8a97e" opacity=".55"/>
+      <rect x="10" y="10" width="6" height="6" fill="#c8a97e" opacity="1"/>
+      <rect x="16" y="10" width="6" height="6" fill="#a07850" opacity=".65"/>
+      <rect x="22" y="10" width="4" height="4" fill="#7a5c3a" opacity=".35"/>
+      <rect x="4" y="16" width="4" height="4" fill="#a07850" opacity=".35"/>
+      <rect x="10" y="16" width="6" height="6" fill="#a07850" opacity=".5"/>
+      <rect x="16" y="16" width="6" height="6" fill="#c8a97e" opacity=".9"/>
+      <rect x="22" y="16" width="6" height="6" fill="#a07850" opacity=".5"/>
+      <rect x="4" y="22" width="4" height="4" fill="#7a5c3a" opacity=".3"/>
+      <rect x="10" y="22" width="4" height="4" fill="#7a5c3a" opacity=".3"/>
+      <rect x="16" y="22" width="6" height="6" fill="#a07850" opacity=".4"/>
+      <rect x="22" y="22" width="6" height="6" fill="#c8a97e" opacity=".7"/>
+    </svg>
+    <div id="header-text">
+      <div class="title">MOHITOVSKI</div>
+      <div class="sub">сайты · дизайн · бренд</div>
+    </div>
+  </div>
+
+  <!-- CONTENT -->
+  <div id="content">
+
+    <!-- ABOUT -->
+    <div id="about" class="section active">
+      <div id="about-scroll">
+        <!-- HERO -->
+        <div class="hero">
+          <canvas id="hero-canvas"></canvas>
+          <div class="hero-inner">
+            <div class="hero-sub" id="hero-sub">делаем бренды и не только</div>
+            <div class="hero-title" id="hero-title">MOHITOVSKI</div>
+          </div>
+        </div>
+
+        <!-- STATS -->
+        <div class="stats" id="stats">
+          <div class="stat-card">
+            <div class="stat-num">2+</div>
+            <div class="stat-label">проекта сдано</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-num">100%</div>
+            <div class="stat-label">довольных клиентов</div>
+          </div>
+        </div>
+
+        <!-- EXPANDABLE CARDS -->
+        <div class="cards-wrap" id="cards-wrap">
+
+          <!-- SITES CARD -->
+          <div class="glass-card mb" onclick="toggleCard(this)">
+            <div class="card-header">
+              <div class="card-icon">
+                <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
+                  <rect x="1.75" y="1.75" width="24.5" height="1.75" fill="#c8a97e"/>
+                  <rect x="1.75" y="3.5" width="1.75" height="14" fill="#c8a97e"/>
+                  <rect x="24.5" y="3.5" width="1.75" height="14" fill="#c8a97e"/>
+                  <rect x="3.5" y="15.75" width="21" height="1.75" fill="#c8a97e"/>
+                  <rect x="3.5" y="3.5" width="21" height="12.25" fill="#c8a97e" opacity=".12"/>
+                  <rect x="10.5" y="17.5" width="1.75" height="3.5" fill="#c8a97e"/>
+                  <rect x="15.75" y="17.5" width="1.75" height="3.5" fill="#c8a97e"/>
+                  <rect x="7" y="21" width="14" height="1.75" fill="#c8a97e"/>
+                  <rect x="12.25" y="7" width="3.5" height="1.75" fill="#c8a97e"/>
+                  <rect x="8.75" y="8.75" width="10.5" height="1.75" fill="#c8a97e" opacity=".6"/>
+                  <rect x="10.5" y="10.5" width="7" height="1.75" fill="#c8a97e" opacity=".4"/>
+                </svg>
+              </div>
+              <div class="card-title-wrap">
+                <div class="card-title">САЙТЫ</div>
+                <div class="card-hint">[нажми]</div>
+              </div>
+              <div class="card-toggle">+</div>
+            </div>
+            <div class="card-body">
+              <div class="card-body-inner">
+                <div class="check-item"><span class="check-dot">▪</span><span class="check-text">Горизонтальный скролл с карточками товаров и скидками</span></div>
+                <div class="check-item"><span class="check-dot">▪</span><span class="check-text">Поиск и сортировка по цене в реальном времени</span></div>
+                <div class="check-item"><span class="check-dot">▪</span><span class="check-text">Система избранного с localStorage</span></div>
+                <div class="check-item"><span class="check-dot">▪</span><span class="check-text">Переключатель тем (фиолетовый / синий / зелёный)</span></div>
+                <div class="check-item"><span class="check-dot">▪</span><span class="check-text">Sticky хедер с навигацией по разделам</span></div>
+                <div class="check-item"><span class="check-dot">▪</span><span class="check-text">Apple-style анимации при загрузке страницы</span></div>
+                <div class="check-item"><span class="check-dot">▪</span><span class="check-text">Бегущая строка, счётчик последней покупки, FAQ</span></div>
+                <div class="check-item"><span class="check-dot">▪</span><span class="check-text">Вибрация и частицы при взаимодействии</span></div>
+                <div class="check-item"><span class="check-dot">▪</span><span class="check-text">Адаптив под мобильные устройства</span></div>
+                <div class="check-item"><span class="check-dot">▪</span><span class="check-text">Хостинг на GitHub Pages</span></div>
+                <div class="card-note">Стек: чистый HTML/CSS/JavaScript, без фреймворков</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- DESIGN CARD -->
+          <div class="glass-card mb" onclick="toggleCard(this)">
+            <div class="card-header">
+              <div class="card-icon">
+                <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
+                  <rect x="15.75" y="1.75" width="3.5" height="1.75" fill="#c8a97e"/>
+                  <rect x="14" y="3.5" width="1.75" height="1.75" fill="#c8a97e"/>
+                  <rect x="19.25" y="3.5" width="1.75" height="1.75" fill="#c8a97e"/>
+                  <rect x="12.25" y="5.25" width="1.75" height="1.75" fill="#c8a97e"/>
+                  <rect x="21" y="5.25" width="1.75" height="1.75" fill="#c8a97e"/>
+                  <rect x="10.5" y="7" width="1.75" height="1.75" fill="#c8a97e"/>
+                  <rect x="19.25" y="7" width="3.5" height="1.75" fill="#c8a97e"/>
+                  <rect x="12.25" y="8.75" width="1.75" height="1.75" fill="#c8a97e"/>
+                  <rect x="15.75" y="8.75" width="3.5" height="1.75" fill="#c8a97e"/>
+                  <rect x="14" y="10.5" width="3.5" height="1.75" fill="#c8a97e"/>
+                  <rect x="12.25" y="12.25" width="3.5" height="1.75" fill="#c8a97e" opacity=".7"/>
+                  <rect x="10.5" y="14" width="3.5" height="1.75" fill="#c8a97e" opacity=".6"/>
+                  <rect x="8.75" y="15.75" width="3.5" height="1.75" fill="#c8a97e" opacity=".5"/>
+                  <rect x="7" y="17.5" width="3.5" height="1.75" fill="#c8a97e" opacity=".5"/>
+                  <rect x="5.25" y="19.25" width="3.5" height="1.75" fill="#c8a97e" opacity=".4"/>
+                  <rect x="3.5" y="21" width="3.5" height="1.75" fill="#c8a97e" opacity=".4"/>
+                  <rect x="3.5" y="22.75" width="1.75" height="1.75" fill="#c8a97e" opacity=".6"/>
+                  <rect x="3.5" y="24.5" width="3.5" height="1.75" fill="#c8a97e" opacity=".5"/>
+                </svg>
+              </div>
+              <div class="card-title-wrap">
+                <div class="card-title">ДИЗАЙН</div>
+                <div class="card-hint">[нажми]</div>
+              </div>
+              <div class="card-toggle">+</div>
+            </div>
+            <div class="card-body">
+              <div class="card-body-inner">
+                <div class="check-item"><span class="check-dot">▪</span><span class="check-text">Карточки для Telegram-каналов и товаров</span></div>
+                <div class="check-item"><span class="check-dot">▪</span><span class="check-text">Превью — обложки постов, stories, reels</span></div>
+                <div class="check-item"><span class="check-dot">▪</span><span class="check-text">Аватарки и логотипы под бренд</span></div>
+                <div class="check-item"><span class="check-dot">▪</span><span class="check-text">Баннеры для рекламы и анонсов</span></div>
+                <div class="check-item"><span class="check-dot">▪</span><span class="check-text">Тёмная тема с неоновыми акцентами</span></div>
+                <div class="check-item"><span class="check-dot">▪</span><span class="check-text">Эффект матового стекла (glassmorphism)</span></div>
+                <div class="card-note">Визуал под платформу: TG, VK, Instagram и др.</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- PRICE CARD -->
+          <div class="glass-card mb no-click">
+            <div class="price-row">
+              <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
+                <rect x="8.75" y="3.5" width="10.5" height="1.75" fill="#c8a97e"/>
+                <rect x="5.25" y="5.25" width="17.5" height="1.75" fill="#c8a97e" opacity=".8"/>
+                <rect x="3.5" y="7" width="21" height="1.75" fill="#c8a97e" opacity=".7"/>
+                <rect x="3.5" y="8.75" width="21" height="10.5" fill="#c8a97e" opacity=".07"/>
+                <rect x="3.5" y="8.75" width="1.75" height="10.5" fill="#c8a97e"/>
+                <rect x="22.75" y="8.75" width="1.75" height="10.5" fill="#c8a97e"/>
+                <rect x="3.5" y="19.25" width="21" height="1.75" fill="#c8a97e" opacity=".7"/>
+                <rect x="5.25" y="21" width="17.5" height="1.75" fill="#c8a97e" opacity=".8"/>
+                <rect x="8.75" y="22.75" width="10.5" height="1.75" fill="#c8a97e"/>
+                <rect x="12.25" y="8.75" width="3.5" height="1.75" fill="#c8a97e"/>
+                <rect x="10.5" y="10.5" width="7" height="1.75" fill="#c8a97e" opacity=".8"/>
+                <rect x="12.25" y="12.25" width="3.5" height="1.75" fill="#c8a97e"/>
+                <rect x="10.5" y="14" width="7" height="1.75" fill="#c8a97e" opacity=".8"/>
+                <rect x="12.25" y="15.75" width="3.5" height="1.75" fill="#c8a97e"/>
+              </svg>
+              <div>
+                <div class="price-label">ЦЕНА</div>
+                <div class="price-amount">от 1500 ₽</div>
+                <div class="price-sub">лендинги, портфолио, магазины</div>
+              </div>
+            </div>
+          </div>
+
+        </div><!-- /cards-wrap -->
+      </div>
+    </div><!-- /about -->
+
+    <!-- CHAT -->
+    <div id="chat" class="section">
+      <div id="chat-section" style="display:flex;flex-direction:column;flex:1">
+
+        <!-- Contact card -->
+        <div class="glass-card mb no-click">
+          <div style="display:flex;align-items:center;gap:14px">
+            <div class="contact-avatar">М</div>
+            <div>
+              <div class="contact-name">MOHITOVSKI</div>
+              <div class="contact-sub">сайты, дизайн, бренд</div>
+            </div>
+          </div>
+          <a href="https://t.me/mohitovski" target="_blank" class="tg-btn">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+              <rect x="1" y="3" width="14" height="1" fill="#c8a97e"/>
+              <rect x="1" y="4" width="1" height="8" fill="#c8a97e"/>
+              <rect x="14" y="4" width="1" height="8" fill="#c8a97e"/>
+              <rect x="1" y="12" width="14" height="1" fill="#c8a97e"/>
+              <rect x="2" y="4" width="1" height="1" fill="#c8a97e" opacity=".6"/>
+              <rect x="3" y="5" width="1" height="1" fill="#c8a97e" opacity=".6"/>
+              <rect x="4" y="6" width="1" height="1" fill="#c8a97e" opacity=".6"/>
+              <rect x="5" y="7" width="1" height="1" fill="#c8a97e" opacity=".6"/>
+              <rect x="6" y="8" width="1" height="1" fill="#c8a97e" opacity=".6"/>
+              <rect x="13" y="4" width="1" height="1" fill="#c8a97e" opacity=".6"/>
+              <rect x="12" y="5" width="1" height="1" fill="#c8a97e" opacity=".6"/>
+              <rect x="11" y="6" width="1" height="1" fill="#c8a97e" opacity=".6"/>
+              <rect x="10" y="7" width="1" height="1" fill="#c8a97e" opacity=".6"/>
+              <rect x="9" y="8" width="1" height="1" fill="#c8a97e" opacity=".6"/>
+              <rect x="7" y="8" width="2" height="1" fill="#c8a97e" opacity=".6"/>
+            </svg>
+            Написать в Telegram
+          </a>
+        </div>
+
+        <div id="messages"></div>
+
+        <div id="input-row">
+          <input id="msg-input" type="text" placeholder="написать что угодно..."/>
+          <button id="send-btn" onclick="sendMsg()">↑</button>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /content -->
+
+  <!-- BOTTOM NAV -->
+  <div id="bottom-nav">
+    <button class="nav-btn active" onclick="switchTab(0,this)">
+      <svg width="22" height="22" viewBox="0 0 22 22" fill="none" class="nav-icon" id="nav-icon-0">
+        <rect x="1" y="1" width="8" height="8" fill="#c8a97e" opacity=".8"/>
+        <rect x="12" y="1" width="8" height="8" fill="#c8a97e" opacity=".5"/>
+        <rect x="1" y="12" width="8" height="8" fill="#c8a97e" opacity=".5"/>
+        <rect x="12" y="12" width="8" height="8" fill="#c8a97e" opacity=".8"/>
+        <rect x="2" y="2" width="6" height="6" fill="#c8a97e" opacity=".4"/>
+        <rect x="13" y="2" width="6" height="6" fill="#c8a97e" opacity=".25"/>
+        <rect x="2" y="13" width="6" height="6" fill="#c8a97e" opacity=".25"/>
+        <rect x="13" y="13" width="6" height="6" fill="#c8a97e" opacity=".4"/>
+      </svg>
+      <span class="nav-label">О НАС</span>
+    </button>
+    <button class="nav-btn" onclick="switchTab(1,this)">
+      <svg width="22" height="22" viewBox="0 0 22 22" fill="none" class="nav-icon" id="nav-icon-1">
+        <rect x="2" y="1" width="17" height="1" fill="rgba(200,169,126,.35)"/>
+        <rect x="1" y="2" width="1" height="10" fill="rgba(200,169,126,.35)"/>
+        <rect x="18" y="2" width="1" height="10" fill="rgba(200,169,126,.35)"/>
+        <rect x="2" y="12" width="11" height="1" fill="rgba(200,169,126,.35)"/>
+        <rect x="13" y="12" width="5" height="1" fill="rgba(200,169,126,.2)"/>
+        <rect x="4" y="13" width="1" height="1" fill="rgba(200,169,126,.35)"/>
+        <rect x="5" y="14" width="1" height="1" fill="rgba(200,169,126,.35)"/>
+        <rect x="6" y="15" width="1" height="1" fill="rgba(200,169,126,.35)"/>
+        <rect x="5" y="5" width="3" height="1" fill="rgba(200,169,126,.5)"/>
+        <rect x="9" y="5" width="3" height="1" fill="rgba(200,169,126,.5)"/>
+        <rect x="13" y="5" width="3" height="1" fill="rgba(200,169,126,.5)"/>
+        <rect x="5" y="8" width="9" height="1" fill="rgba(200,169,126,.35)"/>
+      </svg>
+      <span class="nav-label">СВЯЗЬ</span>
+    </button>
+  </div>
+</div>
+
+<script>
+// ── BG pixels ──
+const bgCanvas = document.getElementById('bg-canvas');
+const bgCtx = bgCanvas.getContext('2d');
+const BG_COLORS = ['#3a2a18','#2a1f10','#4a3520','#1e1508','#5a4030'];
+let bgPts = [];
+
+function initBg() {
+  bgCanvas.width = bgCanvas.offsetWidth;
+  bgCanvas.height = bgCanvas.offsetHeight;
+  bgPts = Array.from({length:55}, () => ({
+    x: Math.random() * bgCanvas.width,
+    y: Math.random() * bgCanvas.height,
+    vx: (Math.random()-.5)*.25, vy: (Math.random()-.5)*.25,
+    color: BG_COLORS[Math.floor(Math.random()*BG_COLORS.length)],
+    alpha: Math.random()*.22+.04, pulse: Math.random()*Math.PI*2
+  }));
+}
+
+function drawBg() {
+  bgCtx.clearRect(0,0,bgCanvas.width,bgCanvas.height);
+  bgPts.forEach(p => {
+    p.x+=p.vx; p.y+=p.vy; p.pulse+=.015;
+    if(p.x<0) p.x=bgCanvas.width; if(p.x>bgCanvas.width) p.x=0;
+    if(p.y<0) p.y=bgCanvas.height; if(p.y>bgCanvas.height) p.y=0;
+    bgCtx.globalAlpha = Math.max(.03, p.alpha+Math.sin(p.pulse)*.04);
+    bgCtx.fillStyle = p.color;
+    const px=Math.floor(p.x/5)*5, py=Math.floor(p.y/5)*5;
+    bgCtx.fillRect(px,py,4,4);
+  });
+  bgCtx.globalAlpha=1;
+  requestAnimationFrame(drawBg);
+}
+initBg(); drawBg();
+window.addEventListener('resize', initBg);
+
+// ── Hero pixels ──
+const heroCanvas = document.getElementById('hero-canvas');
+const heroCtx = heroCanvas.getContext('2d');
+const HERO_COLORS = ['#c8a97e','#a07850','#7a5c3a','#e8d5b0','#6b4f35'];
+let heroPts = [];
+
+function initHero() {
+  heroCanvas.width = heroCanvas.offsetWidth;
+  heroCanvas.height = heroCanvas.offsetHeight;
+  heroPts = Array.from({length:90}, () => ({
+    x: Math.random()*heroCanvas.width, y: Math.random()*heroCanvas.height,
+    vx: (Math.random()-.5)*.35, vy: (Math.random()-.5)*.35,
+    color: HERO_COLORS[Math.floor(Math.random()*HERO_COLORS.length)],
+    alpha: Math.random()*.38+.08, pulse: Math.random()*Math.PI*2
+  }));
+}
+
+function drawHero() {
+  heroCtx.clearRect(0,0,heroCanvas.width,heroCanvas.height);
+  heroPts.forEach(p => {
+    p.x+=p.vx; p.y+=p.vy; p.pulse+=.018;
+    if(p.x<0) p.x=heroCanvas.width; if(p.x>heroCanvas.width) p.x=0;
+    if(p.y<0) p.y=heroCanvas.height; if(p.y>heroCanvas.height) p.y=0;
+    heroCtx.globalAlpha = Math.max(.04, p.alpha+Math.sin(p.pulse)*.07);
+    heroCtx.fillStyle = p.color;
+    const px=Math.floor(p.x/6)*6, py=Math.floor(p.y/6)*6;
+    heroCtx.fillRect(px,py,5,5);
+  });
+  heroCtx.globalAlpha=1;
+  requestAnimationFrame(drawHero);
+}
+initHero(); drawHero();
+
+// ── Entrance animations ──
+setTimeout(() => {
+  document.getElementById('hero-sub').classList.add('show');
+  document.getElementById('hero-title').classList.add('show');
+  document.getElementById('stats').classList.add('show');
+  document.getElementById('cards-wrap').classList.add('show');
+}, 80);
+
+// ── Expandable cards ──
+function toggleCard(card) {
+  const body = card.querySelector('.card-body');
+  const toggle = card.querySelector('.card-toggle');
+  const hint = card.querySelector('.card-hint');
+  const isOpen = body.classList.contains('open');
+  body.classList.toggle('open', !isOpen);
+  toggle.classList.toggle('open', !isOpen);
+  if(hint) hint.style.display = isOpen ? '' : 'none';
+}
+
+// ── Tab switching ──
+function switchTab(idx, btn) {
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.getElementById(idx===0?'about':'chat').classList.add('active');
+
+  // update nav icon colors
+  const active = '#c8a97e', inactive = 'rgba(200,169,126,.35)';
+  // grid icon
+  const g = document.getElementById('nav-icon-0');
+  g.querySelectorAll('rect').forEach(r => {
+    const op = parseFloat(r.getAttribute('opacity')||'1');
+    r.setAttribute('fill', idx===0 ? '#c8a97e' : inactive);
+  });
+  // chat icon
+  const c = document.getElementById('nav-icon-1');
+  c.querySelectorAll('rect').forEach(r => {
+    r.setAttribute('fill', idx===1 ? '#c8a97e' : inactive);
+  });
+}
+
+// ── Chat ──
+const BOT_REPLIES = [
+  'Понравилось? Напишите на @mohitovski — всё обговорим 🤝',
+  'Интересно! Давайте обсудим детали в личке → @mohitovski',
+  'Звучит круто, пишите в Telegram и договоримся!',
+  'Хорошая идея! @mohitovski — там всё решим быстро.',
+  'Для заказа сайта или дизайна — @mohitovski в Telegram.',
+  'Ценник зависит от задачи. Пишите → @mohitovski, разберёмся!',
+  'Сроки обсуждаемы. Напишите мне в Telegram @mohitovski.',
+  'Можем сделать под ваш стиль. Пишите @mohitovski!',
+  'Работаем быстро и качественно. Ждём вас → @mohitovski',
+  'GitHub Pages + чистый HTML/CSS/JS без фреймворков. Надёжно!',
+  'Делаем сайты с нуля под ключ. Пиши @mohitovski!',
+  'Есть идея? Реализуем. Обращайся → @mohitovski'
+];
+let usedReplies = new Set();
+
+// Initial bot message
+addMessage('bot', 'Понравилось? Напишите на @mohitovski — всё обговорим 🤝');
+usedReplies.add(0);
+
+function addMessage(from, text) {
+  const msgs = document.getElementById('messages');
+  const wrap = document.createElement('div');
+  wrap.className = 'msg-wrap ' + from;
+  const bubble = document.createElement('div');
+  bubble.className = 'msg-bubble ' + from;
+  bubble.textContent = text;
+  wrap.appendChild(bubble);
+  msgs.appendChild(wrap);
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+function sendMsg() {
+  const input = document.getElementById('msg-input');
+  const text = input.value.trim();
+  if(!text) return;
+  addMessage('user', text);
+  input.value = '';
+  setTimeout(() => {
+    let idx;
+    let tries = 0;
+    do { idx = Math.floor(Math.random()*BOT_REPLIES.length); tries++; }
+    while(usedReplies.has(idx) && usedReplies.size < BOT_REPLIES.length && tries < 20);
+    if(usedReplies.size >= BOT_REPLIES.length) usedReplies.clear();
+    usedReplies.add(idx);
+    addMessage('bot', BOT_REPLIES[idx]);
+  }, 700 + Math.random()*400);
+}
+
+document.getElementById('msg-input').addEventListener('keydown', e => {
+  if(e.key === 'Enter') sendMsg();
+});
+</script>
+</body>
+</html>
